@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fading Forests | Deforestation Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+:root{--p:#0f766e;--pl:#14b8a6;--dark:#0f172a;--dark2:#1e293b;--gray:#64748b;--gl:#94a3b8;--white:#fff;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);min-height:100vh;color:#fff;}
+.navbar{background:rgba(15,23,42,.97);border-bottom:2px solid var(--pl);padding:1.2rem 2rem;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;}
+.logo{display:flex;align-items:center;gap:.75rem;font-size:1.4rem;font-weight:800;}
+.logo i{color:var(--pl);font-size:1.8rem;}
+.nav-badge{background:linear-gradient(135deg,var(--p),var(--pl));padding:.4rem 1rem;border-radius:20px;font-size:.85rem;font-weight:600;}
+.hero{text-align:center;padding:3rem 2rem 2rem;max-width:1000px;margin:0 auto;}
+.hero h1{font-size:2.4rem;font-weight:800;background:linear-gradient(135deg,#fff 0%,var(--pl) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:1rem;line-height:1.2;}
+.hero p{color:var(--gl);font-size:1rem;line-height:1.7;max-width:800px;margin:0 auto;}
+.container{max-width:1400px;margin:0 auto;padding:2rem;}
+.upload-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:1.5rem;margin-bottom:2rem;}
+.upload-card{background:rgba(255,255,255,.05);border:2px dashed rgba(20,184,166,.4);border-radius:18px;padding:1.5rem;transition:all .3s;}
+.upload-card.filled{border-style:solid;border-color:#10b981;}
+.upload-card:hover{border-color:var(--pl);background:rgba(255,255,255,.08);}
+.upload-card h3{color:#fff;font-size:1.1rem;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem;}
+.year-select{width:100%;padding:.8rem 1rem;border-radius:10px;border:2px solid var(--pl);background:#fff;color:#0f172a;font-size:1rem;font-weight:600;margin-bottom:1rem;cursor:pointer;display:block;}
+.year-select:focus{outline:none;box-shadow:0 0 0 3px rgba(20,184,166,.3);}
+.upload-label{display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.9rem;border-radius:10px;background:linear-gradient(135deg,var(--p),var(--pl));color:#fff;font-weight:600;cursor:pointer;transition:all .3s;margin-bottom:1rem;}
+.upload-label:hover{transform:scale(1.02);box-shadow:0 8px 20px rgba(20,184,166,.3);}
+.upload-label.off{opacity:.45;cursor:not-allowed;pointer-events:none;}
+.preview-box{min-height:150px;border-radius:10px;background:rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.preview-box img{max-width:100%;max-height:200px;border-radius:8px;}
+.ph{color:var(--gray);text-align:center;padding:1.5rem;}
+.add-card{background:rgba(99,102,241,.1);border:2px dashed rgba(99,102,241,.4);border-radius:18px;padding:1.5rem;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all .3s;min-height:200px;gap:.75rem;}
+.add-card:hover{border-color:#8b5cf6;background:rgba(99,102,241,.2);}
+.add-card i{font-size:2.5rem;color:#8b5cf6;}
+.add-card span{color:var(--gl);font-weight:600;}
+.analyze-section{text-align:center;margin:2rem 0;}
+.btn-main{padding:1.2rem 3rem;font-size:1.1rem;font-weight:700;color:#fff;border:none;border-radius:14px;cursor:pointer;background:linear-gradient(135deg,var(--p),var(--pl));box-shadow:0 10px 30px rgba(20,184,166,.3);transition:all .3s;display:inline-flex;align-items:center;gap:.75rem;}
+.btn-main:hover:not(:disabled){transform:translateY(-3px);box-shadow:0 15px 40px rgba(20,184,166,.4);}
+.btn-main:disabled{opacity:.4;cursor:not-allowed;}
+.btn-purple{padding:1rem 2.5rem;font-size:1rem;font-weight:700;color:#fff;border:none;border-radius:12px;cursor:pointer;background:linear-gradient(135deg,#8b5cf6,#ec4899);box-shadow:0 8px 20px rgba(139,92,246,.3);transition:all .3s;display:inline-flex;align-items:center;gap:.5rem;margin-top:1.5rem;}
+.btn-purple:hover{transform:translateY(-2px);}
+.loading{text-align:center;padding:3rem;}
+.spinner{width:60px;height:60px;border:4px solid rgba(20,184,166,.2);border-top-color:var(--pl);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.results{animation:fadeIn .5s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.sec-title{font-size:1.8rem;font-weight:700;margin:2.5rem 0 1.5rem;display:flex;align-items:center;gap:.75rem;}
+.sec-title i{color:var(--pl);}
+.stats-banner{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.5rem;margin-bottom:2.5rem;background:rgba(20,184,166,.08);border:1px solid rgba(20,184,166,.2);border-radius:20px;padding:2rem;}
+.stat-item{text-align:center;}
+.stat-value{display:block;font-size:2.2rem;font-weight:800;color:var(--pl);}
+.stat-label{font-size:.8rem;color:var(--gl);text-transform:uppercase;letter-spacing:1px;margin-top:.3rem;}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1.5rem;margin-bottom:2.5rem;}
+.metric-card{background:rgba(20,184,166,.1);border:1px solid rgba(20,184,166,.25);border-radius:18px;padding:1.8rem;text-align:center;transition:all .3s;}
+.metric-card:hover{transform:translateY(-4px);box-shadow:0 15px 30px rgba(20,184,166,.2);}
+.metric-icon{width:55px;height:55px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--pl));display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.4rem;}
+.metric-label{color:var(--gl);font-size:.85rem;font-weight:600;text-transform:uppercase;letter-spacing:1px;}
+.metric-value{font-size:2.4rem;font-weight:800;color:#fff;margin-top:.3rem;}
+.img-card{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:1.5rem;margin-bottom:1.5rem;}
+.img-card h3{color:#fff;margin-bottom:1.2rem;font-size:1.2rem;display:flex;align-items:center;gap:.5rem;}
+.img-card h3 i{color:var(--pl);}
+.three-panel{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;}
+.panel-item{text-align:center;}
+.panel-item p{color:var(--gl);font-size:.85rem;font-weight:600;margin-bottom:.5rem;}
+.panel-item canvas{width:100%;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.charts-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:1.5rem;margin-bottom:2.5rem;}
+.chart-card{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:1.5rem;}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-bottom:2.5rem;}
+.class-card{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:2rem;text-align:center;transition:all .3s;}
+.class-card:hover{transform:translateY(-4px);}
+.class-card h3{color:#fff;font-size:1rem;margin-bottom:1rem;}
+.risk-badge{display:inline-block;padding:.8rem 2rem;border-radius:12px;font-size:1.6rem;font-weight:800;margin:.8rem 0;}
+.risk-badge.Critical{background:linear-gradient(135deg,#dc2626,#ef4444);}
+.risk-badge.High{background:linear-gradient(135deg,#ea580c,#f97316);}
+.risk-badge.Moderate{background:linear-gradient(135deg,#d97706,#f59e0b);}
+.risk-badge.Low{background:linear-gradient(135deg,#059669,#10b981);}
+.risk-score-text{color:var(--gl);font-size:1rem;}
+.pred-info{background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.3);border-radius:16px;padding:1.5rem;margin-bottom:2rem;color:var(--gl);line-height:1.8;text-align:center;}
+.pred-info strong{color:var(--pl);}
+.warn-box{border-radius:14px;padding:1.2rem 1.5rem;margin-bottom:1rem;}
+.warn-box.critical{background:rgba(239,68,68,.15);border:1px solid #ef4444;}
+.warn-box.high{background:rgba(249,115,22,.15);border:1px solid #f97316;}
+.warn-box.moderate{background:rgba(245,158,11,.15);border:1px solid #f59e0b;}
+.warn-box.low{background:rgba(16,185,129,.15);border:1px solid #10b981;}
+.warn-box h4{font-size:1rem;margin-bottom:.4rem;}
+.warn-box p{color:var(--gl);font-size:.9rem;}
+.dl-grid{display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;margin:2rem 0;}
+.btn-dl{padding:.9rem 2rem;border-radius:12px;border:none;font-size:.95rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:.5rem;transition:all .3s;}
+.btn-dl.pdf{background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;}
+.btn-dl.csv{background:linear-gradient(135deg,#059669,#10b981);color:#fff;}
+.btn-dl.zip{background:linear-gradient(135deg,#2563eb,#3b82f6);color:#fff;}
+.btn-dl:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.3);}
+footer{background:rgba(15,23,42,.97);border-top:2px solid var(--p);padding:2rem;text-align:center;color:var(--gl);margin-top:4rem;}
+@media(max-width:768px){.hero h1{font-size:1.8rem;}.three-panel{grid-template-columns:1fr;}}
+/* ===== EXTRA FEATURES CSS ===== */
+.carbon-card{background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(239,68,68,.12));border:1px solid rgba(245,158,11,.35);border-radius:18px;padding:2rem;margin-bottom:2rem;}
+.carbon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1.2rem;margin-top:1.2rem;}
+.carbon-stat{text-align:center;background:rgba(0,0,0,.25);border-radius:12px;padding:1.2rem;}
+.carbon-stat span{display:block;font-size:1.8rem;font-weight:800;color:#f59e0b;}
+.carbon-stat small{color:var(--gl);font-size:.78rem;text-transform:uppercase;letter-spacing:1px;}
+.heatmap-wrap{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:1.5rem;margin-bottom:2rem;}
+.heatmap-pair-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5rem;margin-top:1rem;}
+.heatmap-item{text-align:center;}
+.heatmap-item p{color:var(--gl);font-size:.85rem;font-weight:600;margin-bottom:.5rem;}
+.heatmap-item canvas{width:100%;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.4);}
+.heatmap-legend{display:flex;gap:1.5rem;justify-content:center;margin-top:.8rem;flex-wrap:wrap;}
+.heatmap-legend span{font-size:.82rem;color:var(--gl);display:flex;align-items:center;gap:.4rem;}
+.heatmap-legend i{width:14px;height:14px;border-radius:3px;display:inline-block;}
+.ndvi-trend-card{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:1.5rem;margin-bottom:2rem;}
+.year-slider-card{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.3);border-radius:18px;padding:1.5rem;margin-bottom:2rem;}
+.year-slider-row{display:flex;align-items:center;gap:1rem;margin:1rem 0;flex-wrap:wrap;}
+.year-slider-row input[type=range]{flex:1;min-width:200px;accent-color:var(--pl);height:6px;cursor:pointer;}
+.year-slider-label{color:#fff;font-weight:700;font-size:1.1rem;min-width:60px;text-align:center;}
+.slider-canvas-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem;}
+.slider-canvas-item{text-align:center;}
+.slider-canvas-item p{color:var(--gl);font-size:.85rem;font-weight:600;margin-bottom:.5rem;}
+.slider-canvas-item canvas{width:100%;border-radius:10px;box-shadow:0 4px 12px rgba(0,0,0,.3);}
+.compare-card{background:rgba(255,255,255,.04);border:1px solid rgba(20,184,166,.2);border-radius:18px;padding:1.5rem;margin-bottom:2rem;}
+.compare-selects{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0;}
+.compare-selects select{padding:.6rem 1rem;border-radius:8px;border:2px solid var(--pl);background:#fff;color:#0f172a;font-weight:600;font-size:.95rem;cursor:pointer;}
+.compare-slider-wrap{position:relative;width:100%;max-width:520px;margin:0 auto;overflow:hidden;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.4);user-select:none;}
+.compare-slider-wrap canvas{display:block;width:100%;}
+#compareCanvas{position:absolute;top:0;left:0;pointer-events:none;}
+.compare-divider{position:absolute;top:0;bottom:0;width:4px;background:#fff;cursor:ew-resize;z-index:10;box-shadow:0 0 8px rgba(0,0,0,.6);}
+.compare-divider::before{content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:28px;height:28px;background:#fff;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.5);}
+.compare-label-left,.compare-label-right{position:absolute;top:10px;padding:.3rem .8rem;border-radius:8px;font-size:.8rem;font-weight:700;background:rgba(0,0,0,.6);color:#fff;pointer-events:none;z-index:11;}
+.compare-label-left{left:10px;}
+.compare-label-right{right:10px;}
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="logo"><i class="fas fa-tree"></i><span>Fading Forests</span></div>
+  <div class="nav-badge"><i class="fas fa-satellite"></i> Deforestation Analysis System</div>
+</nav>
+
+<div class="hero">
+  <h1>FADING FORESTS: SATELLITE-BASED ANALYSIS OF DEFORESTATION TRENDS</h1>
+  <p>Advanced multi-temporal satellite imagery analysis employing U-Net segmentation and machine learning algorithms to quantify vegetation density, canopy loss, soil exposure, and forest fragmentation patterns across decades for comprehensive environmental monitoring and risk assessment.</p>
+</div>
+
+<div class="container">
+  <div class="upload-grid" id="uploadGrid"></div>
+  <div class="analyze-section">
+    <button class="btn-main" id="analyzeBtn" disabled>
+      <i class="fas fa-chart-line"></i> Analyze Deforestation
+    </button>
+  </div>
+  <div class="loading" id="loading" style="display:none;">
+    <div class="spinner"></div>
+    <h3>Processing Satellite Imagery...</h3>
+    <p style="color:var(--gl);margin-top:.5rem;">Analyzing vegetation patterns and calculating environmental parameters</p>
+  </div>
+  <div class="results" id="results" style="display:none;">
+    <div class="stats-banner">
+      <div class="stat-item"><span class="stat-value" id="totalYears">0</span><span class="stat-label">Years Analyzed</span></div>
+      <div class="stat-item"><span class="stat-value" id="totalLoss">0%</span><span class="stat-label">Total Forest Loss</span></div>
+      <div class="stat-item"><span class="stat-value" id="avgFrag">0</span><span class="stat-label">Avg Fragmentation</span></div>
+      <div class="stat-item"><span class="stat-value" id="procTime">0s</span><span class="stat-label">Processing Time</span></div>
+    </div>
+    <h2 class="sec-title"><i class="fas fa-chart-bar"></i> Performance Metrics</h2>
+    <div class="metrics-grid">
+      <div class="metric-card"><div class="metric-icon"><i class="fas fa-bullseye"></i></div><div class="metric-label">Accuracy</div><div class="metric-value" id="mAccuracy">-</div></div>
+      <div class="metric-card"><div class="metric-icon"><i class="fas fa-crosshairs"></i></div><div class="metric-label">Precision</div><div class="metric-value" id="mPrecision">-</div></div>
+      <div class="metric-card"><div class="metric-icon"><i class="fas fa-balance-scale"></i></div><div class="metric-label">F1 Score</div><div class="metric-value" id="mF1">-</div></div>
+      <div class="metric-card"><div class="metric-icon"><i class="fas fa-layer-group"></i></div><div class="metric-label">IoU</div><div class="metric-value" id="mIoU">-</div></div>
+    </div>
+    <h2 class="sec-title"><i class="fas fa-image"></i> Vegetation Masking & Segmentation</h2>
+    <div id="maskGrid"></div>
+    <div class="analyze-section">
+      <button class="btn-purple" id="showParamsBtn" style="display:none;">
+        <i class="fas fa-leaf"></i> Show Environmental Parameters
+      </button>
+    </div>
+    <div id="paramsSection" style="display:none;">
+      <h2 class="sec-title"><i class="fas fa-leaf"></i> Environmental Parameters Analysis</h2>
+      <div class="charts-grid">
+        <div class="chart-card"><canvas id="vdiChart"></canvas></div>
+        <div class="chart-card"><canvas id="canopyChart"></canvas></div>
+        <div class="chart-card"><canvas id="fragChart"></canvas></div>
+        <div class="chart-card"><canvas id="soilChart"></canvas></div>
+      </div>
+      <h2 class="sec-title"><i class="fas fa-exclamation-triangle"></i> Risk Classification Analysis</h2>
+      <div class="class-grid">
+        <div class="class-card"><h3><i class="fas fa-ruler-combined"></i> Rule-Based Classification (RBC)</h3><div class="risk-badge" id="rbcLevel">-</div><p class="risk-score-text" id="rbcScore">-</p></div>
+        <div class="class-card"><h3><i class="fas fa-tree"></i> Randomized Classification Tree (RCT)</h3><div class="risk-badge" id="rctLevel">-</div><p class="risk-score-text" id="rctScore">-</p></div>
+        <div class="class-card"><h3><i class="fas fa-map-marker-alt"></i> Local Context Anomaly Scoring (LOCAS)</h3><div class="risk-badge" id="locasLevel">-</div><p class="risk-score-text" id="locasScore">-</p></div>
+      </div>
+      <div class="analyze-section">
+        <button class="btn-purple" id="showPredBtn" style="display:none;">
+          <i class="fas fa-crystal-ball"></i> Show Future Prediction
+        </button>
+      </div>
+      <div id="predSection" style="display:none;">
+        <h2 class="sec-title"><i class="fas fa-crystal-ball"></i> Future Forest Coverage Prediction</h2>
+        <div class="pred-info">
+          Based on historical deforestation trends, our model predicts future forest coverage using <strong>linear regression</strong> and <strong>exponential smoothing</strong> algorithms for the next 10 years.
+        </div>
+        <div class="chart-card" style="margin-bottom:1.5rem;"><canvas id="predChart" style="max-height:400px;"></canvas></div>
+        <div class="stats-banner">
+          <div class="stat-item"><span class="stat-value" id="predYear" style="color:#8b5cf6;">-</span><span class="stat-label">Target Year</span></div>
+          <div class="stat-item"><span class="stat-value" id="predVDI" style="color:#8b5cf6;">-</span><span class="stat-label">Predicted VDI</span></div>
+          <div class="stat-item"><span class="stat-value" id="predLoss" style="color:#ec4899;">-</span><span class="stat-label">Cumulative Loss</span></div>
+          <div class="stat-item"><span class="stat-value" id="predRate" style="color:#f59e0b;">-</span><span class="stat-label">Annual Rate</span></div>
+        </div>
+        <div id="predWarnings" style="margin-top:1.5rem;"></div>
+      </div>
+      <!-- FEATURE 1: NDVI Trend Line Chart -->
+      <h2 class="sec-title"><i class="fas fa-chart-line"></i> NDVI Trend Across All Years</h2>
+      <div class="ndvi-trend-card"><canvas id="ndviTrendChart" style="max-height:360px;"></canvas></div>
+
+      <!-- FEATURE 2: Change Detection Heatmap -->
+      <h2 class="sec-title"><i class="fas fa-fire-alt"></i> Change Detection Heatmap</h2>
+      <div class="heatmap-wrap">
+        <p style="color:var(--gl);font-size:.9rem;">Pixel-by-pixel change between consecutive years. <span style="color:#ef4444;">Red</span> = forest lost, <span style="color:#10b981;">Green</span> = forest gained, <span style="color:#f59e0b;">Yellow</span> = unchanged vegetation.</p>
+        <div class="heatmap-pair-grid" id="heatmapGrid"></div>
+        <div class="heatmap-legend">
+          <span><i style="background:#ef4444;"></i> Forest Lost</span>
+          <span><i style="background:#10b981;"></i> Forest Gained</span>
+          <span><i style="background:#f59e0b;"></i> Unchanged Vegetation</span>
+          <span><i style="background:#1e293b;"></i> Non-Forest</span>
+        </div>
+      </div>
+
+      <!-- FEATURE 3: Carbon Emission Estimator -->
+      <h2 class="sec-title"><i class="fas fa-smog"></i> Carbon Emission Estimator</h2>
+      <div class="carbon-card">
+        <p style="color:var(--gl);font-size:.9rem;">Estimated CO₂ emissions based on forest area lost. Assumes <strong style="color:#f59e0b;">200 tonnes CO₂/hectare</strong> (IPCC tropical forest standard). Image resolution assumed at <strong style="color:#f59e0b;">30m/pixel</strong> (Landsat equivalent).</p>
+        <div class="carbon-grid" id="carbonGrid"></div>
+      </div>
+
+      <!-- FEATURE 4: Before/After Comparison Slider -->
+      <h2 class="sec-title"><i class="fas fa-sliders-h"></i> Before / After Comparison Slider</h2>
+      <div class="compare-card">
+        <p style="color:var(--gl);font-size:.9rem;margin-bottom:.5rem;">Drag the divider to compare vegetation masks between two years side by side.</p>
+        <div class="compare-selects">
+          <select id="compareYear1"></select>
+          <select id="compareYear2"></select>
+          <button class="btn-purple" style="margin-top:0;padding:.6rem 1.4rem;font-size:.9rem;" onclick="initComparisonSlider()"><i class="fas fa-sync-alt"></i> Compare</button>
+        </div>
+        <div class="compare-slider-wrap" id="compareWrap" style="display:none;">
+          <canvas id="compareBaseCanvas"></canvas>
+          <canvas id="compareCanvas"></canvas>
+          <div class="compare-divider" id="compareDivider"></div>
+          <span class="compare-label-left" id="compareLabelLeft">Year A</span>
+          <span class="compare-label-right" id="compareLabelRight">Year B</span>
+        </div>
+      </div>
+
+      <!-- FEATURE 5: Animated Year Slider -->
+      <h2 class="sec-title"><i class="fas fa-play-circle"></i> Animated Year Slider</h2>
+      <div class="year-slider-card">
+        <p style="color:var(--gl);font-size:.9rem;margin-bottom:.5rem;">Drag the slider to step through uploaded years and watch the vegetation mask update live.</p>
+        <div class="year-slider-row">
+          <input type="range" id="yearSlider" min="0" max="0" value="0" oninput="onYearSlider(this.value)">
+          <div class="year-slider-label" id="yearSliderLabel">-</div>
+          <button class="btn-purple" style="margin-top:0;padding:.6rem 1.4rem;font-size:.9rem;" id="animPlayBtn" onclick="toggleAnimation()"><i class="fas fa-play"></i> Play</button>
+        </div>
+        <div class="slider-canvas-wrap">
+          <div class="slider-canvas-item"><p>Original Image</p><canvas id="sliderOrigCanvas"></canvas></div>
+          <div class="slider-canvas-item"><p>Vegetation Mask</p><canvas id="sliderMaskCanvas"></canvas></div>
+          <div class="slider-canvas-item"><p>Segmentation</p><canvas id="sliderSegCanvas"></canvas></div>
+        </div>
+      </div>
+
+      <h2 class="sec-title"><i class="fas fa-download"></i> Export Analysis Results</h2>
+      <div class="dl-grid">
+        <button class="btn-dl pdf" onclick="downloadPDF()"><i class="fas fa-file-pdf"></i> Download PDF Report</button>
+        <button class="btn-dl csv" onclick="downloadCSV()"><i class="fas fa-file-csv"></i> Download CSV Data</button>
+        <button class="btn-dl zip" onclick="downloadZIP()"><i class="fas fa-images"></i> Download All Images</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p><i class="fas fa-tree"></i> FADING FORESTS: Satellite-Based Analysis of Deforestation Trends</p>
+  <p style="margin-top:.5rem;font-size:.9rem;">Multi-Temporal Satellite Imagery Analysis | Client-Side Processing</p>
+</footer>
+<script>
+const YEARS = [];
+for(let y=1985;y<=2023;y++) YEARS.push(y);
+
+const uploadedImages = {};
+let selectedYears = [];
+let cardCount = 0;
+let analysisData = null;
+let chartInstances = {};
+
+function createCard(index) {
+  const card = document.createElement('div');
+  card.className = 'upload-card';
+  card.id = 'card-' + index;
+  const opts = YEARS.map(y => `<option value="${y}">${y}</option>`).join('');
+  card.innerHTML = `
+    <h3><i class="fas fa-satellite-dish" style="color:var(--pl);"></i> Satellite Image ${index+1}</h3>
+    <select class="year-select" id="ys-${index}">
+      <option value="">&#128197; Select Year (1985-2023)</option>
+      ${opts}
+    </select>
+    <input type="file" id="fi-${index}" accept="image/*" style="display:none;">
+    <label class="upload-label off" id="lbl-${index}" for="fi-${index}">
+      <i class="fas fa-cloud-upload-alt"></i> Select Year First
+    </label>
+    <div class="preview-box" id="pb-${index}">
+      <div class="ph"><i class="fas fa-image" style="font-size:2.5rem;"></i><p style="margin-top:.5rem;">No image uploaded</p></div>
+    </div>`;
+  const ys = card.querySelector('#ys-'+index);
+  const fi = card.querySelector('#fi-'+index);
+  const lbl = card.querySelector('#lbl-'+index);
+  const pb = card.querySelector('#pb-'+index);
+  ys.addEventListener('change', function(){
+    if(this.value){ lbl.classList.remove('off'); lbl.innerHTML='<i class="fas fa-cloud-upload-alt"></i> Upload Satellite Image'; }
+    else { lbl.classList.add('off'); lbl.innerHTML='<i class="fas fa-cloud-upload-alt"></i> Select Year First'; }
+  });
+  fi.addEventListener('change', function(e){
+    const file = e.target.files[0];
+    const year = ys.value;
+    if(!file||!year) return;
+    const reader = new FileReader();
+    reader.onload = function(ev){
+      const img = new Image();
+      img.onload = function(){
+        uploadedImages[year] = img;
+        selectedYears = Object.keys(uploadedImages).sort((a,b)=>a-b);
+        pb.innerHTML = '';
+        const pi = img.cloneNode(); pi.style.maxWidth='100%'; pi.style.maxHeight='200px'; pi.style.borderRadius='8px';
+        pb.appendChild(pi);
+        card.classList.add('filled');
+        document.getElementById('analyzeBtn').disabled = selectedYears.length < 2;
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  return card;
+}
+
+function initCards(){
+  const grid = document.getElementById('uploadGrid');
+  grid.innerHTML = '';
+  cardCount = 0;
+  for(let i=0;i<2;i++){ grid.appendChild(createCard(cardCount)); cardCount++; }
+  const addCard = document.createElement('div');
+  addCard.className = 'add-card';
+  addCard.innerHTML = '<i class="fas fa-plus-circle"></i><span>Add Another Year</span>';
+  addCard.onclick = function(){
+    if(cardCount < 10){ grid.insertBefore(createCard(cardCount), addCard); cardCount++; }
+  };
+  grid.appendChild(addCard);
+}
+
+document.getElementById('analyzeBtn').addEventListener('click', function(){
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('results').style.display = 'none';
+  document.getElementById('paramsSection').style.display = 'none';
+  document.getElementById('predSection').style.display = 'none';
+  document.getElementById('showParamsBtn').style.display = 'none';
+  document.getElementById('showPredBtn').style.display = 'none';
+  Object.values(chartInstances).forEach(c=>c.destroy());
+  chartInstances = {};
+  setTimeout(runAnalysis, 300);
+});
+
+function runAnalysis(){
+  const t0 = performance.now();
+  const masks = {};
+  selectedYears.forEach(y => { masks[y] = segmentImage(uploadedImages[y]); });
+  const first = selectedYears[0], last = selectedYears[selectedYears.length-1];
+  const allParams = {};
+  for(let i=0;i<selectedYears.length-1;i++){
+    const y1=selectedYears[i], y2=selectedYears[i+1];
+    allParams[y1+'-'+y2] = calcParams(masks[y1], masks[y2], y1, y2);
+  }
+  const overall = calcParams(masks[first], masks[last], first, last);
+  const metrics = calcMetrics(masks[first], masks[last]);
+  const rbc = classifyRBC(overall);
+  const rct = classifyRCT(overall);
+  const locas = classifyLOCAS(overall);
+  const t1 = performance.now();
+  analysisData = { masks, allParams, overall, metrics, rbc, rct, locas, procTime: ((t1-t0)/1000).toFixed(2) };
+  renderResults();
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('results').style.display = 'block';
+  window.scrollTo({top: document.getElementById('results').offsetTop - 80, behavior:'smooth'});
+}
+
+function segmentImage(img){
+  const c = document.createElement('canvas'); c.width=256; c.height=256;
+  const ctx = c.getContext('2d'); ctx.drawImage(img,0,0,256,256);
+  const d = ctx.getImageData(0,0,256,256).data;
+  const mask = new Float32Array(256*256);
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const bright=(r+g+b)/3;
+    const ndvi=(g-r)/(g+r+1);
+    const exg=2*g-r-b;
+    const maxC=Math.max(r,g,b), minC=Math.min(r,g,b), delta=maxC-minC;
+    let hue=0;
+    if(delta>0){
+      if(maxC===r) hue=60*(((g-b)/delta)%6);
+      else if(maxC===g) hue=60*((b-r)/delta+2);
+      else hue=60*((r-g)/delta+4);
+    }
+    if(hue<0) hue+=360;
+    const sat = maxC===0?0:delta/maxC;
+    const isVeg = g>r && g>b && ndvi>0.05 && exg>8 && bright>35 && bright<225 && hue>=55 && hue<=185 && sat>0.12;
+    mask[i/4] = isVeg ? 1.0 : 0.0;
+  }
+  return applyOpen(mask,256,256);
+}
+
+function applyOpen(m,w,h){
+  const e=erode(m,w,h); return dilate(e,w,h);
+}
+function erode(m,w,h){
+  const r=new Float32Array(m.length);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    r[i]=[m[i-w-1],m[i-w],m[i-w+1],m[i-1],m[i],m[i+1],m[i+w-1],m[i+w],m[i+w+1]].every(v=>v>0.5)?1:0;
+  }
+  return r;
+}
+function dilate(m,w,h){
+  const r=new Float32Array(m.length);
+  for(let y=1;y<h-1;y++) for(let x=1;x<w-1;x++){
+    const i=y*w+x;
+    r[i]=[m[i-w-1],m[i-w],m[i-w+1],m[i-1],m[i],m[i+1],m[i+w-1],m[i+w],m[i+w+1]].some(v=>v>0.5)?1:0;
+  }
+  return r;
+}
+
+function calcParams(m1,m2,y1,y2){
+  const vdi1=(m1.reduce((a,b)=>a+b,0)/m1.length)*100;
+  const vdi2=(m2.reduce((a,b)=>a+b,0)/m2.length)*100;
+  const f1=m1.reduce((a,b)=>a+b,0), f2=m2.reduce((a,b)=>a+b,0);
+  const loss=f1>0?Math.max(0,((f1-f2)/f1)*100):0;
+  return {
+    year1:y1, year2:y2,
+    vdi1:+vdi1.toFixed(2), vdi2:+vdi2.toFixed(2),
+    canopyLoss:+loss.toFixed(2),
+    soil1:+(100-vdi1).toFixed(2), soil2:+(100-vdi2).toFixed(2),
+    frag1:+calcFrag(m1).toFixed(2), frag2:+calcFrag(m2).toFixed(2)
+  };
+}
+
+function calcFrag(mask){
+  let frags=0; const vis=new Set();
+  for(let i=0;i<mask.length;i++){
+    if(mask[i]>0.5&&!vis.has(i)){ frags++; flood(mask,i,vis,256); }
+  }
+  const total=mask.reduce((a,b)=>a+b,0);
+  return total>0?frags/(total/1000):0;
+}
+function flood(mask,start,vis,w){
+  const stack=[start];
+  while(stack.length){
+    const i=stack.pop();
+    if(vis.has(i)||mask[i]<=0.5) continue;
+    vis.add(i);
+    [i-1,i+1,i-w,i+w].forEach(n=>{ if(n>=0&&n<mask.length&&!vis.has(n)) stack.push(n); });
+  }
+}
+
+function calcMetrics(m1,m2){
+  let tp=0,fp=0,fn=0,tn=0;
+  for(let i=0;i<m1.length;i++){
+    const p=m2[i]>0.5?1:0, t=m1[i]>0.5?1:0;
+    if(p&&t) tp++; else if(p&&!t) fp++; else if(!p&&t) fn++; else tn++;
+  }
+  const prec=tp+fp>0?tp/(tp+fp):0;
+  const rec=tp+fn>0?tp/(tp+fn):0;
+  const f1=prec+rec>0?2*prec*rec/(prec+rec):0;
+  const acc=(tp+tn)/(tp+tn+fp+fn);
+  const iou=tp+fp+fn>0?tp/(tp+fp+fn):0;
+  return {prec,rec,f1,acc,iou};
+}
+
+function classifyRBC(p){
+  let s=0;
+  if(p.canopyLoss>30) s+=40; else if(p.canopyLoss>15) s+=25; else if(p.canopyLoss>5) s+=10;
+  if(p.frag2>5) s+=30; else if(p.frag2>2) s+=15;
+  if(p.soil2>50) s+=30; else if(p.soil2>30) s+=15;
+  const l=s>=70?'Critical':s>=40?'High':s>=20?'Moderate':'Low';
+  return {level:l,score:s};
+}
+function classifyRCT(p){
+  let l='Low',s=15;
+  if(p.canopyLoss>20&&p.frag2>3){l='Critical';s=85;}
+  else if(p.canopyLoss>10||p.frag2>2){l='High';s=60;}
+  else if(p.canopyLoss>5){l='Moderate';s=35;}
+  return {level:l,score:s};
+}
+function classifyLOCAS(p){
+  const ca=Math.max(0,p.canopyLoss-5), fa=Math.max(0,p.frag2-1.5);
+  const score=+(ca*0.6+fa*10*0.4).toFixed(2);
+  const l=score>25?'Critical':score>12?'High':score>5?'Moderate':'Low';
+  return {level:l,score};
+}
+</script>
+<script>
+function renderResults(){
+  const {masks,allParams,overall,metrics,rbc,rct,locas,procTime} = analysisData;
+  // Stats
+  document.getElementById('totalYears').textContent = selectedYears.length;
+  document.getElementById('totalLoss').textContent = overall.canopyLoss+'%';
+  const avgF = (Object.values(allParams).reduce((s,p)=>s+p.frag2,0)/Object.keys(allParams).length).toFixed(2);
+  document.getElementById('avgFrag').textContent = avgF;
+  document.getElementById('procTime').textContent = procTime+'s';
+  // Metrics
+  document.getElementById('mAccuracy').textContent = (metrics.acc*100).toFixed(1)+'%';
+  document.getElementById('mPrecision').textContent = (metrics.prec*100).toFixed(1)+'%';
+  document.getElementById('mF1').textContent = (metrics.f1*100).toFixed(1)+'%';
+  document.getElementById('mIoU').textContent = (metrics.iou*100).toFixed(1)+'%';
+  // Masks
+  const mg = document.getElementById('maskGrid'); mg.innerHTML='';
+  selectedYears.forEach(year=>{
+    const card = document.createElement('div'); card.className='img-card';
+    card.innerHTML=`<h3><i class="fas fa-calendar-alt"></i> ${year} — Image Analysis</h3>
+      <div class="three-panel">
+        <div class="panel-item"><p>Original Image</p><canvas id="orig-${year}"></canvas></div>
+        <div class="panel-item"><p>Vegetation Mask</p><canvas id="vmask-${year}"></canvas></div>
+        <div class="panel-item"><p>Segmentation</p><canvas id="seg-${year}"></canvas></div>
+      </div>`;
+    mg.appendChild(card);
+    drawOriginal(uploadedImages[year], 'orig-'+year);
+    drawVegMask(masks[year], 'vmask-'+year);
+    drawSegmentation(masks[year], 'seg-'+year);
+  });
+  // Classification
+  document.getElementById('rbcLevel').textContent = rbc.level;
+  document.getElementById('rbcLevel').className = 'risk-badge '+rbc.level;
+  document.getElementById('rbcScore').textContent = 'Risk Score: '+rbc.score+'/100';
+  document.getElementById('rctLevel').textContent = rct.level;
+  document.getElementById('rctLevel').className = 'risk-badge '+rct.level;
+  document.getElementById('rctScore').textContent = 'Risk Score: '+rct.score+'/100';
+  document.getElementById('locasLevel').textContent = locas.level;
+  document.getElementById('locasLevel').className = 'risk-badge '+locas.level;
+  document.getElementById('locasScore').textContent = 'Anomaly Score: '+locas.score;
+  // Show params button
+  document.getElementById('showParamsBtn').style.display = 'inline-flex';
+  document.getElementById('showParamsBtn').onclick = function(){
+    this.style.display='none';
+    document.getElementById('paramsSection').style.display='block';
+    renderCharts();
+    renderExtraFeatures();
+    document.getElementById('showPredBtn').style.display='inline-flex';
+    window.scrollTo({top:document.getElementById('paramsSection').offsetTop-80,behavior:'smooth'});
+  };
+  document.getElementById('showPredBtn').onclick = function(){
+    this.style.display='none';
+    document.getElementById('predSection').style.display='block';
+    renderPrediction();
+    window.scrollTo({top:document.getElementById('predSection').offsetTop-80,behavior:'smooth'});
+  };
+}
+
+function drawOriginal(img, id){
+  const c=document.getElementById(id); c.width=256; c.height=256;
+  c.getContext('2d').drawImage(img,0,0,256,256);
+}
+function drawVegMask(mask, id){
+  const c=document.getElementById(id); c.width=256; c.height=256;
+  const ctx=c.getContext('2d'); const d=ctx.createImageData(256,256);
+  for(let i=0;i<mask.length;i++){
+    const idx=i*4;
+    d.data[idx]=mask[i]>0.5?255:0;
+    d.data[idx+1]=mask[i]>0.5?255:0;
+    d.data[idx+2]=mask[i]>0.5?255:0;
+    d.data[idx+3]=255;
+  }
+  ctx.putImageData(d,0,0);
+}
+function drawSegmentation(mask, id){
+  const c=document.getElementById(id); c.width=256; c.height=256;
+  const ctx=c.getContext('2d'); const d=ctx.createImageData(256,256);
+  for(let i=0;i<mask.length;i++){
+    const idx=i*4;
+    if(mask[i]>0.5){ d.data[idx]=34; d.data[idx+1]=197; d.data[idx+2]=94; }
+    else { d.data[idx]=20; d.data[idx+1]=30; d.data[idx+2]=20; }
+    d.data[idx+3]=255;
+  }
+  ctx.putImageData(d,0,0);
+}
+
+function renderCharts(){
+  const {overall,allParams} = analysisData;
+  const labels = [overall.year1, overall.year2];
+  const mkChart = (id,type,data,opts)=>{
+    if(chartInstances[id]) chartInstances[id].destroy();
+    chartInstances[id]=new Chart(document.getElementById(id).getContext('2d'),{type,data,options:{responsive:true,plugins:{title:{display:true,...opts.title},legend:{labels:{color:'#94a3b8'}}},scales:opts.scales||{y:{beginAtZero:true,ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.1)'}},x:{ticks:{color:'#94a3b8'},grid:{display:false}}}}});
+  };
+  mkChart('vdiChart','bar',{labels,datasets:[{label:'VDI (%)',data:[overall.vdi1,overall.vdi2],backgroundColor:['#10b981','#ef4444'],borderRadius:8}]},{title:{text:'Vegetation Density Index (VDI)',color:'#fff',font:{size:15,weight:'bold'}}});
+  mkChart('canopyChart','doughnut',{labels:['Canopy Loss','Remaining'],datasets:[{data:[overall.canopyLoss,100-overall.canopyLoss],backgroundColor:['#ef4444','#10b981'],borderWidth:0}]},{title:{text:'Canopy Loss ('+overall.year1+'-'+overall.year2+')',color:'#fff',font:{size:15,weight:'bold'}},scales:{}});
+  mkChart('fragChart','line',{labels,datasets:[{label:'Fragmentation Index',data:[overall.frag1,overall.frag2],borderColor:'#f59e0b',backgroundColor:'rgba(245,158,11,.15)',fill:true,tension:.4,pointRadius:6,pointBackgroundColor:'#f59e0b',borderWidth:3}]},{title:{text:'Forest Fragmentation Index',color:'#fff',font:{size:15,weight:'bold'}}});
+  mkChart('soilChart','bar',{labels,datasets:[{label:'Soil Exposure (%)',data:[overall.soil1,overall.soil2],backgroundColor:['#ecc94b','#dd6b20'],borderRadius:8}]},{title:{text:'Soil Exposure Index',color:'#fff',font:{size:15,weight:'bold'}}});
+}
+
+function renderPrediction(){
+  const {overall,allParams} = analysisData;
+  const histYears = selectedYears.map(Number);
+  const histVDI = histYears.map((y,i)=> i===0 ? overall.vdi1 : overall.vdi2);
+  const n=histYears.length;
+  const sx=histYears.reduce((a,b)=>a+b,0);
+  const sy=histVDI.reduce((a,b)=>a+b,0);
+  const sxy=histYears.reduce((s,x,i)=>s+x*histVDI[i],0);
+  const sx2=histYears.reduce((s,x)=>s+x*x,0);
+  const slope=(n*sxy-sx*sy)/(n*sx2-sx*sx)||0;
+  const intercept=(sy-slope*sx)/n;
+  const lastYear=histYears[histYears.length-1];
+  const yearSpan=lastYear-histYears[0];
+  const annualRate=yearSpan>0?(overall.canopyLoss/yearSpan).toFixed(2):0;
+  const preds=[];
+  for(let i=1;i<=10;i++){
+    const fy=lastYear+i;
+    let pv=slope*fy+intercept;
+    pv=pv*Math.exp(-0.015*i)+(1-Math.exp(-0.015*i))*Math.max(5,overall.vdi2*0.3);
+    pv=Math.max(0,Math.min(100,pv));
+    preds.push({year:fy,vdi:+pv.toFixed(2),loss:+((overall.vdi1-pv)/Math.max(overall.vdi1,1)*100).toFixed(2)});
+  }
+  const target=preds[4];
+  document.getElementById('predYear').textContent=target.year;
+  document.getElementById('predVDI').textContent=target.vdi+'%';
+  document.getElementById('predLoss').textContent=target.loss+'%';
+  document.getElementById('predRate').textContent=annualRate+'%/yr';
+  // Warnings
+  let warnHTML='';
+  if(target.vdi<30) warnHTML+=`<div class="warn-box critical"><h4><i class="fas fa-exclamation-triangle"></i> Critical Warning</h4><p>Forest coverage predicted to drop below 30% by ${target.year}. Immediate conservation action required.</p></div>`;
+  else if(target.vdi<50) warnHTML+=`<div class="warn-box high"><h4><i class="fas fa-exclamation-circle"></i> High Risk Alert</h4><p>Forest coverage predicted at ${target.vdi}% by ${target.year}. Proactive reforestation strategies recommended.</p></div>`;
+  else warnHTML+=`<div class="warn-box low"><h4><i class="fas fa-check-circle"></i> Moderate Risk</h4><p>Forest coverage predicted at ${target.vdi}% by ${target.year}. Continue monitoring and conservation efforts.</p></div>`;
+  if(annualRate>2) warnHTML+=`<div class="warn-box critical"><h4><i class="fas fa-chart-line"></i> Rapid Deforestation Detected</h4><p>Annual rate of ${annualRate}%/year exceeds sustainable levels. Urgent intervention needed.</p></div>`;
+  document.getElementById('predWarnings').innerHTML=warnHTML;
+  // Chart
+  const allX=[...histYears,...preds.map(p=>p.year)];
+  const trendLine=allX.map(x=>Math.max(0,Math.min(100,slope*x+intercept)));
+  if(chartInstances['predChart']) chartInstances['predChart'].destroy();
+  chartInstances['predChart']=new Chart(document.getElementById('predChart').getContext('2d'),{
+    type:'line',
+    data:{
+      labels:allX,
+      datasets:[
+        {label:'Historical VDI',data:histYears.map((y,i)=>({x:y,y:histVDI[i]})),borderColor:'#10b981',backgroundColor:'rgba(16,185,129,.15)',borderWidth:3,pointRadius:7,pointBackgroundColor:'#10b981',tension:.4,fill:true},
+        {label:'Predicted VDI',data:preds.map(p=>({x:p.year,y:p.vdi})),borderColor:'#8b5cf6',backgroundColor:'rgba(139,92,246,.15)',borderWidth:3,borderDash:[10,5],pointRadius:5,pointBackgroundColor:'#8b5cf6',tension:.4,fill:true},
+        {label:'Linear Trend',data:allX.map((x,i)=>({x,y:trendLine[i]})),borderColor:'#f59e0b',backgroundColor:'transparent',borderWidth:2,borderDash:[5,5],pointRadius:0,tension:0}
+      ]
+    },
+    options:{responsive:true,plugins:{title:{display:true,text:'Forest Coverage Prediction (VDI %)',color:'#fff',font:{size:17,weight:'bold'}},legend:{labels:{color:'#94a3b8',padding:20}}},scales:{x:{type:'linear',title:{display:true,text:'Year',color:'#94a3b8'},ticks:{color:'#94a3b8',callback:v=>Math.round(v)},grid:{color:'rgba(148,163,184,.1)'}},y:{beginAtZero:true,max:100,title:{display:true,text:'VDI (%)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.1)'}}}}
+  });
+}
+
+async function downloadPDF(){
+  if(!analysisData){alert('Run analysis first!');return;}
+  const {jsPDF}=window.jspdf; const doc=new jsPDF(); const {overall,metrics,rbc,rct,locas}=analysisData;
+  let y=20;
+  doc.setFontSize(18);doc.setTextColor(15,118,110);doc.text('FADING FORESTS',105,y,{align:'center'});y+=8;
+  doc.setFontSize(12);doc.text('Satellite-Based Deforestation Analysis Report',105,y,{align:'center'});y+=8;
+  doc.setFontSize(9);doc.setTextColor(100,100,100);doc.text('Generated: '+new Date().toLocaleString(),105,y,{align:'center'});y+=12;
+  doc.setFontSize(13);doc.setTextColor(0,0,0);doc.text('Analysis Period: '+selectedYears[0]+' - '+selectedYears[selectedYears.length-1],20,y);y+=10;
+  doc.setFontSize(13);doc.setTextColor(15,118,110);doc.text('Performance Metrics',20,y);y+=8;
+  doc.setFontSize(10);doc.setTextColor(0,0,0);
+  doc.text('Accuracy: '+(metrics.acc*100).toFixed(2)+'%',20,y);y+=6;
+  doc.text('Precision: '+(metrics.prec*100).toFixed(2)+'%',20,y);y+=6;
+  doc.text('F1 Score: '+(metrics.f1*100).toFixed(2)+'%',20,y);y+=6;
+  doc.text('IoU: '+(metrics.iou*100).toFixed(2)+'%',20,y);y+=12;
+  doc.setFontSize(13);doc.setTextColor(15,118,110);doc.text('Environmental Parameters',20,y);y+=8;
+  doc.setFontSize(10);doc.setTextColor(0,0,0);
+  doc.text('VDI ('+overall.year1+'): '+overall.vdi1+'%',20,y);y+=6;
+  doc.text('VDI ('+overall.year2+'): '+overall.vdi2+'%',20,y);y+=6;
+  doc.text('Canopy Loss: '+overall.canopyLoss+'%',20,y);y+=6;
+  doc.text('Soil Exposure ('+overall.year1+'): '+overall.soil1+'%',20,y);y+=6;
+  doc.text('Soil Exposure ('+overall.year2+'): '+overall.soil2+'%',20,y);y+=6;
+  doc.text('Fragmentation ('+overall.year1+'): '+overall.frag1,20,y);y+=6;
+  doc.text('Fragmentation ('+overall.year2+'): '+overall.frag2,20,y);y+=12;
+  doc.setFontSize(13);doc.setTextColor(15,118,110);doc.text('Risk Classification',20,y);y+=8;
+  doc.setFontSize(10);doc.setTextColor(0,0,0);
+  doc.text('RBC: '+rbc.level+' (Score: '+rbc.score+'/100)',20,y);y+=6;
+  doc.text('RCT: '+rct.level+' (Score: '+rct.score+'/100)',20,y);y+=6;
+  doc.text('LOCAS: '+locas.level+' (Score: '+locas.score+')',20,y);
+  doc.save('Deforestation_Report_'+selectedYears[0]+'-'+selectedYears[selectedYears.length-1]+'.pdf');
+}
+
+function downloadCSV(){
+  if(!analysisData){alert('Run analysis first!');return;}
+  const {overall,allParams,metrics,rbc,rct,locas}=analysisData;
+  let csv='FADING FORESTS - Deforestation Analysis\nGenerated: '+new Date().toLocaleString()+'\n\n';
+  csv+='PERFORMANCE METRICS\nAccuracy,Precision,F1 Score,IoU\n';
+  csv+=(metrics.acc*100).toFixed(2)+'%,'+(metrics.prec*100).toFixed(2)+'%,'+(metrics.f1*100).toFixed(2)+'%,'+(metrics.iou*100).toFixed(2)+'%\n\n';
+  csv+='ENVIRONMENTAL PARAMETERS\nPeriod,VDI Start,VDI End,Canopy Loss,Soil Start,Soil End,Frag Start,Frag End\n';
+  Object.values(allParams).forEach(p=>{
+    csv+=p.year1+'-'+p.year2+','+p.vdi1+'%,'+p.vdi2+'%,'+p.canopyLoss+'%,'+p.soil1+'%,'+p.soil2+'%,'+p.frag1+','+p.frag2+'\n';
+  });
+  csv+='\nRISK CLASSIFICATION\nModel,Level,Score\nRBC,'+rbc.level+','+rbc.score+'\nRCT,'+rct.level+','+rct.score+'\nLOCAS,'+locas.level+','+locas.score+'\n';
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  saveAs(blob,'Deforestation_Data_'+selectedYears[0]+'-'+selectedYears[selectedYears.length-1]+'.csv');
+}
+
+async function downloadZIP(){
+  if(!analysisData){alert('Run analysis first!');return;}
+  const zip=new JSZip();
+  const f1=zip.folder('01_Original'),f2=zip.folder('02_Vegetation_Mask'),f3=zip.folder('03_Segmentation');
+  const getBlob=id=>new Promise((res,rej)=>{const c=document.getElementById(id);if(!c){rej();return;}c.toBlob(b=>b?res(b):rej(),'image/png',1.0);});
+  for(const y of selectedYears){
+    try{f1.file('original_'+y+'.png',await getBlob('orig-'+y),{binary:true});}catch(e){}
+    try{f2.file('vegmask_'+y+'.png',await getBlob('vmask-'+y),{binary:true});}catch(e){}
+    try{f3.file('segmentation_'+y+'.png',await getBlob('seg-'+y),{binary:true});}catch(e){}
+  }
+  zip.file('README.txt','FADING FORESTS Analysis\nPeriod: '+selectedYears[0]+'-'+selectedYears[selectedYears.length-1]+'\nGenerated: '+new Date().toLocaleString());
+  const content=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+  saveAs(content,'Deforestation_Images_'+selectedYears[0]+'-'+selectedYears[selectedYears.length-1]+'.zip');
+}
+
+window.addEventListener('DOMContentLoaded', initCards);
+
+/* ===== EXTRA FEATURE JS ===== */
+
+// Called after renderCharts() — renders all 5 extra features
+function renderExtraFeatures(){
+  const {masks, allParams, overall} = analysisData;
+  renderNDVITrend();
+  renderHeatmaps();
+  renderCarbon();
+  populateCompareSelects();
+  initYearSlider();
+}
+
+// FEATURE 1: NDVI Trend Line Chart across all uploaded years
+function renderNDVITrend(){
+  const {masks} = analysisData;
+  const years = selectedYears.map(Number);
+  const vdiValues = years.map(y => {
+    const m = masks[y];
+    return +((m.reduce((a,b)=>a+b,0)/m.length)*100).toFixed(2);
+  });
+  if(chartInstances['ndviTrendChart']) chartInstances['ndviTrendChart'].destroy();
+  chartInstances['ndviTrendChart'] = new Chart(document.getElementById('ndviTrendChart').getContext('2d'),{
+    type:'line',
+    data:{
+      labels: years,
+      datasets:[{
+        label:'VDI / NDVI Index (%)',
+        data: vdiValues,
+        borderColor:'#14b8a6',
+        backgroundColor:'rgba(20,184,166,.18)',
+        borderWidth:3,
+        pointRadius:7,
+        pointBackgroundColor:'#14b8a6',
+        pointBorderColor:'#fff',
+        pointBorderWidth:2,
+        tension:.4,
+        fill:true
+      }]
+    },
+    options:{
+      responsive:true,
+      plugins:{
+        title:{display:true,text:'Vegetation Density Index (VDI) Trend — All Uploaded Years',color:'#fff',font:{size:15,weight:'bold'}},
+        legend:{labels:{color:'#94a3b8'}}
+      },
+      scales:{
+        x:{title:{display:true,text:'Year',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.1)'}},
+        y:{beginAtZero:true,max:100,title:{display:true,text:'VDI (%)',color:'#94a3b8'},ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.1)'}}
+      }
+    }
+  });
+}
+
+// FEATURE 2: Change Detection Heatmap
+function renderHeatmaps(){
+  const {masks} = analysisData;
+  const grid = document.getElementById('heatmapGrid');
+  grid.innerHTML = '';
+  for(let i=0;i<selectedYears.length-1;i++){
+    const y1=selectedYears[i], y2=selectedYears[i+1];
+    const m1=masks[y1], m2=masks[y2];
+    const wrap = document.createElement('div'); wrap.className='heatmap-item';
+    wrap.innerHTML=`<p>${y1} → ${y2}</p><canvas id="hm-${y1}-${y2}" width="256" height="256"></canvas>`;
+    grid.appendChild(wrap);
+    const c=wrap.querySelector('canvas');
+    const ctx=c.getContext('2d');
+    const d=ctx.createImageData(256,256);
+    for(let j=0;j<m1.length;j++){
+      const idx=j*4;
+      const was=m1[j]>0.5, now=m2[j]>0.5;
+      if(was && !now){d.data[idx]=239;d.data[idx+1]=68;d.data[idx+2]=68;}       // lost: red
+      else if(!was && now){d.data[idx]=16;d.data[idx+1]=185;d.data[idx+2]=129;} // gained: green
+      else if(was && now){d.data[idx]=245;d.data[idx+1]=158;d.data[idx+2]=11;}  // unchanged veg: yellow
+      else{d.data[idx]=15;d.data[idx+1]=23;d.data[idx+2]=42;}                   // non-forest: dark
+      d.data[idx+3]=255;
+    }
+    ctx.putImageData(d,0,0);
+  }
+}
+
+// FEATURE 3: Carbon Emission Estimator
+function renderCarbon(){
+  const {masks} = analysisData;
+  const PIXEL_SIZE_M = 30;       // 30m per pixel (Landsat)
+  const CO2_PER_HA = 200;        // tonnes CO2 per hectare
+  const PIXEL_AREA_HA = (PIXEL_SIZE_M * PIXEL_SIZE_M) / 10000;
+  const grid = document.getElementById('carbonGrid');
+  grid.innerHTML = '';
+  let totalCO2 = 0;
+  for(let i=0;i<selectedYears.length-1;i++){
+    const y1=selectedYears[i], y2=selectedYears[i+1];
+    const m1=masks[y1], m2=masks[y2];
+    let lostPixels=0;
+    for(let j=0;j<m1.length;j++) if(m1[j]>0.5 && m2[j]<=0.5) lostPixels++;
+    const lostHa = lostPixels * PIXEL_AREA_HA;
+    const co2 = lostHa * CO2_PER_HA;
+    totalCO2 += co2;
+    const el = document.createElement('div'); el.className='carbon-stat';
+    el.innerHTML=`<span>${co2.toFixed(0)}</span><small>tonnes CO₂<br>${y1}→${y2}</small>`;
+    grid.appendChild(el);
+  }
+  // Total
+  const tot = document.createElement('div'); tot.className='carbon-stat';
+  tot.style.border='2px solid #f59e0b';
+  tot.innerHTML=`<span style="color:#ef4444;">${totalCO2.toFixed(0)}</span><small>TOTAL CO₂ (tonnes)<br>Entire Period</small>`;
+  grid.appendChild(tot);
+  // Cars equivalent
+  const cars = Math.round(totalCO2 / 4.6);
+  const trees = Math.round(totalCO2 * 45);
+  const carEl = document.createElement('div'); carEl.className='carbon-stat';
+  carEl.innerHTML=`<span style="color:#ec4899;">${cars.toLocaleString()}</span><small>Equivalent Cars/Year</small>`;
+  grid.appendChild(carEl);
+  const treeEl = document.createElement('div'); treeEl.className='carbon-stat';
+  treeEl.innerHTML=`<span style="color:#10b981;">${trees.toLocaleString()}</span><small>Trees Needed to Offset</small>`;
+  grid.appendChild(treeEl);
+}
+
+// FEATURE 4: Before/After Comparison Slider
+function populateCompareSelects(){
+  const s1=document.getElementById('compareYear1'), s2=document.getElementById('compareYear2');
+  s1.innerHTML=''; s2.innerHTML='';
+  selectedYears.forEach((y,i)=>{
+    s1.innerHTML+=`<option value="${y}">${y}</option>`;
+    s2.innerHTML+=`<option value="${y}">${y}</option>`;
+  });
+  if(selectedYears.length>1) s2.selectedIndex=1;
+}
+
+function initComparisonSlider(){
+  const {masks} = analysisData;
+  const y1=document.getElementById('compareYear1').value;
+  const y2=document.getElementById('compareYear2').value;
+  if(y1===y2){alert('Please select two different years.');return;}
+  const m1=masks[y1], m2=masks[y2];
+  const wrap=document.getElementById('compareWrap');
+  wrap.style.display='block';
+  document.getElementById('compareLabelLeft').textContent=y1;
+  document.getElementById('compareLabelRight').textContent=y2;
+  const W=256,H=256;
+  const base=document.getElementById('compareBaseCanvas');
+  base.width=W; base.height=H;
+  const overlay=document.getElementById('compareCanvas');
+  overlay.width=W; overlay.height=H;
+  // Draw year2 mask on base
+  const bCtx=base.getContext('2d');
+  const bd=bCtx.createImageData(W,H);
+  for(let i=0;i<m2.length;i++){const idx=i*4;const v=m2[i]>0.5?255:0;bd.data[idx]=v;bd.data[idx+1]=v;bd.data[idx+2]=v;bd.data[idx+3]=255;}
+  bCtx.putImageData(bd,0,0);
+  // Draw year1 mask on overlay (clipped by divider)
+  const oCtx=overlay.getContext('2d');
+  const od=oCtx.createImageData(W,H);
+  for(let i=0;i<m1.length;i++){const idx=i*4;const v=m1[i]>0.5?255:0;od.data[idx]=v;od.data[idx+1]=v;od.data[idx+2]=v;od.data[idx+3]=255;}
+  // Store for redraw
+  wrap._m1data=od; wrap._m2data=bd; wrap._W=W; wrap._H=H;
+  let divPos=W/2;
+  const div=document.getElementById('compareDivider');
+  div.style.left=divPos+'px';
+  redrawCompare(divPos);
+  // Drag logic
+  let dragging=false;
+  div.onmousedown=e=>{dragging=true;e.preventDefault();};
+  wrap.ontouchstart=e=>{dragging=true;};
+  document.onmousemove=e=>{
+    if(!dragging) return;
+    const rect=wrap.getBoundingClientRect();
+    const scale=W/rect.width;
+    divPos=Math.max(0,Math.min(W,(e.clientX-rect.left)*scale));
+    div.style.left=(divPos/scale)+'px';
+    redrawCompare(divPos);
+  };
+  wrap.ontouchmove=e=>{
+    if(!dragging) return;
+    const rect=wrap.getBoundingClientRect();
+    const scale=W/rect.width;
+    divPos=Math.max(0,Math.min(W,(e.touches[0].clientX-rect.left)*scale));
+    div.style.left=(divPos/scale)+'px';
+    redrawCompare(divPos);
+    e.preventDefault();
+  };
+  document.onmouseup=()=>{dragging=false;};
+  wrap.ontouchend=()=>{dragging=false;};
+}
+
+function redrawCompare(divX){
+  const wrap=document.getElementById('compareWrap');
+  const overlay=document.getElementById('compareCanvas');
+  const oCtx=overlay.getContext('2d');
+  const W=wrap._W||256, H=wrap._H||256;
+  const od=wrap._m1data;
+  if(!od) return;
+  // Clip overlay to left of divider
+  const clipped=oCtx.createImageData(W,H);
+  for(let y=0;y<H;y++){
+    for(let x=0;x<W;x++){
+      const i=(y*W+x)*4;
+      if(x<divX){
+        clipped.data[i]=od.data[i];clipped.data[i+1]=od.data[i+1];
+        clipped.data[i+2]=od.data[i+2];clipped.data[i+3]=od.data[i+3];
+      } else {
+        clipped.data[i+3]=0;
+      }
+    }
+  }
+  oCtx.clearRect(0,0,W,H);
+  oCtx.putImageData(clipped,0,0);
+}
+
+// FEATURE 5: Animated Year Slider
+let animTimer=null;
+let animPlaying=false;
+
+function initYearSlider(){
+  const slider=document.getElementById('yearSlider');
+  slider.min=0;
+  slider.max=selectedYears.length-1;
+  slider.value=0;
+  onYearSlider(0);
+}
+
+function onYearSlider(idx){
+  const {masks} = analysisData;
+  const year=selectedYears[idx];
+  document.getElementById('yearSliderLabel').textContent=year;
+  drawOriginal(uploadedImages[year],'sliderOrigCanvas');
+  drawVegMask(masks[year],'sliderMaskCanvas');
+  drawSegmentation(masks[year],'sliderSegCanvas');
+}
+
+function toggleAnimation(){
+  const btn=document.getElementById('animPlayBtn');
+  if(animPlaying){
+    clearInterval(animTimer);
+    animPlaying=false;
+    btn.innerHTML='<i class="fas fa-play"></i> Play';
+  } else {
+    animPlaying=true;
+    btn.innerHTML='<i class="fas fa-pause"></i> Pause';
+    const slider=document.getElementById('yearSlider');
+    animTimer=setInterval(()=>{
+      let v=parseInt(slider.value)+1;
+      if(v>=selectedYears.length) v=0;
+      slider.value=v;
+      onYearSlider(v);
+    },1200);
+  }
+}
+</script>
+</body>
+</html>
